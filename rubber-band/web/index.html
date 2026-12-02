@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>파라메트릭 노란 고무줄 물리·음향 시뮬레이터</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="rubber-canvas"></canvas>
+  </div>
+
+  <!-- Top-left: Title + AudioWorklet Status / Meter -->
+  <div id="top-left">
+    <div id="brand-card" class="glass">
+      <h1><span class="band-dot"></span>노란 고무줄 물리·음향 데모</h1>
+      <div class="subtitle">Cosserat 리본 · Velocity-Verlet 48–96 kHz 물리 창발 음향 · Bevy 0.20 WGSL</div>
+    </div>
+
+    <div id="audio-bar" class="glass" title="클릭하여 48 kHz AudioWorklet 오디오를 활성화합니다">
+      <div id="audio-pill">
+        <span class="pulse-dot"></span>
+        <span id="audio-label">클릭하여 48 kHz 오디오 활성화</span>
+      </div>
+      <div id="meter-track"><div id="meter-fill"></div></div>
+      <button id="btn-mute" type="button">소리 켜짐</button>
+    </div>
+  </div>
+
+  <!-- Right dock: Real-time HUD + Parametric Controls -->
+  <div id="right-dock">
+    <div id="hud-card" class="glass">
+      <div class="hud-grid">
+        <div class="hud-item">
+          <span class="hud-label">평균 장력</span>
+          <span id="hud-tension" class="hud-val">0.00 N</span>
+          <span id="hud-tension-sub" class="hud-sub">최대 0.00 N</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">예상 기본음</span>
+          <span id="hud-freq" class="hud-val accent">— Hz</span>
+          <span id="hud-stretch" class="hud-sub">신장 λ = 1.00×</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">오디오 블록 CPU</span>
+          <span id="hud-cpu" class="hud-val">대기 (프리뷰)</span>
+          <span id="hud-phys" class="hud-sub">48 kHz · CFL 0.44</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">고무줄 상태</span>
+          <span id="hud-status" class="hud-val ok">탄성 정상</span>
+          <span id="hud-contacts" class="hud-sub">자기충돌 0쌍</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="controls-card" class="glass">
+      <div class="panel-header">
+        <span class="panel-title">파라메트릭 물성 조절</span>
+        <button id="btn-toggle-panel" type="button">접기</button>
+      </div>
+
+      <div id="controls-body">
+        <div class="section-label">프리셋</div>
+        <div class="preset-row">
+          <button class="preset-btn active" type="button" data-preset="0">얇은 문구용</button>
+          <button class="preset-btn" type="button" data-preset="1">두꺼운 포장용</button>
+          <button class="preset-btn" type="button" data-preset="2">낡고 뻣뻣함</button>
+        </div>
+
+        <div class="section-label">기하·재료 파라미터</div>
+        <div class="sliders">
+          <div class="slider-row">
+            <div class="slider-top">
+              <span class="slider-name">둘레 (L)</span>
+              <span id="val-L" class="slider-val">125 mm</span>
+            </div>
+            <input id="slider-L" type="range" min="70" max="260" step="1" value="125" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <span class="slider-name">폭 (w)</span>
+              <span id="val-w" class="slider-val">1.6 mm</span>
+            </div>
+            <input id="slider-w" type="range" min="0.8" max="8.0" step="0.1" value="1.6" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <span class="slider-name">두께 (t)</span>
+              <span id="val-t" class="slider-val">1.10 mm</span>
+            </div>
+            <input id="slider-t" type="range" min="0.50" max="2.50" step="0.05" value="1.10" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <span class="slider-name">탄성/경도 (E)</span>
+              <span id="val-E" class="slider-val">1.60 MPa</span>
+            </div>
+            <input id="slider-E" type="range" min="0.50" max="7.00" step="0.05" value="1.60" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <span class="slider-name">점성 감쇠 (η)</span>
+              <span id="val-eta" class="slider-val">32 Pa·s</span>
+            </div>
+            <input id="slider-eta" type="range" min="2" max="180" step="1" value="32" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-top">
+              <span class="slider-name">끊어짐 한계 (λ)</span>
+              <span id="val-brk" class="slider-val">5.2×</span>
+            </div>
+            <input id="slider-brk" type="range" min="1.8" max="7.5" step="0.1" value="5.2" />
+          </div>
+        </div>
+
+        <div class="section-label">시연 액션</div>
+        <div class="action-grid">
+          <button id="btn-pluck" class="action-btn primary" type="button">튕기기 (Space)</button>
+          <button id="btn-reset" class="action-btn" type="button">핀 리셋 (R)</button>
+          <button id="btn-floor" class="action-btn" type="button">바닥 낙하 (F)</button>
+          <button id="btn-twist" class="action-btn" type="button">8자 비틀기 (P)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-left interaction legend -->
+  <div id="hint-bar" class="glass">
+    <strong>조작</strong> · 좌드래그: 고무줄 당기기·튕기기 · Shift+드래그/휠: 들어올리기 · 핀 드래그: 핀 이동 · 우클릭: 핀 추가/제거 · 빈곳 드래그/휠: 카메라 회전/줌 · T: 비틀기
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

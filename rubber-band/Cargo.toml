@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rubber-core",
+    "crates/rubber-audio-wasm",
+    "crates/rubber-bevy",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Mediocre Maker"]
+repository = "https://github.com/Mediocre-Maker/mmsim"
+
+[workspace.dependencies]
+rubber-core = { path = "crates/rubber-core" }
+
+# High-optimization release profile for native physics tests & benchmarks
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# Aggressive size + speed profile for WASM deployment (stripped cleanly by wasm-opt)
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Maximize hot-loop performance for the tiny AudioWorklet physics/acoustics engine (~100 KB)
+[profile.wasm-release.package.rubber-core]
+opt-level = 3
+
+[profile.wasm-release.package.rubber-audio-wasm]
+opt-level = 3

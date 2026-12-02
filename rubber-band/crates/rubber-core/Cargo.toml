@@ -1,0 +1,11 @@
+[package]
+name = "rubber-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Zero-allocation 48-96 kHz Cosserat rod physics and physics-emergent acoustics engine for a parametric rubber band"
+
+[dependencies]
+# Intentionally zero external dependencies for minimal AudioWorklet WASM size and instant native builds.

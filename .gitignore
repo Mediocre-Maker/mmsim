@@ -1,0 +1,51 @@
+# Rust / Cargo / WASM
+target/
+**/target/
+**/pkg/
+**/*.wasm
+**/*.wasm.opt
+
+# Node / Web bundlers
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vite/
+**/.vite/
+*.local
+
+# Python
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Audio / Video / Large binary & model artifacts
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.mp4
+*.mov
+*.webm
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.gguf
+*.mpk
+
+# Secrets / Local environment
+.env
+.env.*
+!.env.example
+
+# OS / Editor / Temp logs
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
