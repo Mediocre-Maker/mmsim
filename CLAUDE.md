@@ -1,29 +1,37 @@
 # mmsim
 
-Mediocre-Maker의 정밀 물리·음향·시스템 시뮬레이션 및 **Digital Twin** 모노레포 (`Mediocre-Maker/mmsim`).
+Mediocre-Maker's high-precision physics, acoustics, and system simulation **Digital Twin** monorepo (`Mediocre-Maker/mmsim`).
 
-## 구성
-- 최상위 디렉터리 아래에 시뮬레이션 프로젝트 단위로 배치한다. 새 시뮬레이션 프로젝트도 루트 직하위 디렉터리에 추가한다.
-- 현재 프로젝트: `rubber-band/` (Rust 2024 워크스페이스)
-  - `crates/rubber-core`: 무의존성 Pure-Rust 48–96 kHz Cosserat 탄성 리본 물리 및 물리 창발 음향 엔진 (`tests/physics_and_acoustics.rs`, `examples/dump_wav.rs`)
-  - `crates/rubber-audio-wasm`: 브라우저 AudioWorklet 실시간 구동용 초경량 WASM 브리지
-  - `crates/rubber-bevy`: 커스텀 WESL/WGSL 라텍스 셰이더(`src/shaders/rubber_latex.wesl`)를 적용한 경량 Bevy 0.20 3D 렌더러(WebGL2/네이티브)
-  - `scripts/build_web.sh` & `web/`: `wasm-bindgen` + `wasm-opt` 정적 웹 번들 빌드 및 웹 데모 (`web/pkg/`로 빌드 출력, COOP/COEP 불필요)
+## Public Documentation Policy
+- **English primary, supplementary Korean when helpful**:
+  - `README.md` is written in English as the primary public entry point, with a top link to `README.ko.md`.
+  - `README.ko.md` provides a concise Korean counterpart linking back to `README.md`.
+  - `CONTRIBUTING.md` is English-first bilingual (English section first, Korean translation below).
+  - `CLAUDE.md` is written in English and kept strictly public-safe.
 
-## `mmgadget` Digital Twin 연동 원칙
-- **실물 제작 (`mmgadget`)**: 파라메트릭 CAD, 3D 프린팅, 전자/가젯 제작을 담당한다. 파라메트릭 CAD로 `.3mf`/`.stl` 모델을 생성해 3D 프린팅·실물 제작을 진행한다.
-- **시뮬레이션 검증 (`mmsim`)**: `mmgadget` 기구가 실제로 구동되는 물리·음향·시스템 환경까지 극한으로 재현·검증하는 Digital Twin을 담당한다.
-- **공유 규약**: 양 저장소는 부품 치수, 물성·구동 파라미터, 어셈블리 매니페스트, CAD 메시를 공유해 설계와 시뮬레이션을 동기화한다.
-- **외부 연계**: 브라우저용 데모는 `mediocremaker.org`로, 제작·검증 비교 자료는 Mediocre Maker 영상 콘텐츠로 연계한다.
+## Repository Structure
+- Place each simulation project in its own top-level directory directly under the repository root.
+- Current project: `rubber-band/` (Rust 2024 workspace)
+  - `crates/rubber-core`: zero-dependency, zero-allocation pure-Rust 48–96 kHz Cosserat elastic ribbon physics and physics-emergent acoustics engine (`tests/physics_and_acoustics.rs`, `examples/dump_wav.rs`)
+  - `crates/rubber-audio-wasm`: ultra-lightweight WASM bridge running `rubber-core` in real time inside a browser `AudioWorklet`
+  - `crates/rubber-bevy`: minimal Bevy 0.20 3D renderer (WebGL2/native) with custom WESL/WGSL natural latex shader (`src/shaders/rubber_latex.wesl`)
+  - `scripts/build_web.sh` & `web/`: `wasm-bindgen` + `wasm-opt` static web bundle build pipeline and demo (`web/pkg/` output, no COOP/COEP headers required)
 
-## 작업 및 Git 규칙
-- 이 저장소는 공개 MIT 라이선스 오픈소스 저장소이며, 외부 기여는 GitHub Issues로만 접수한다(외부 PR 미접수).
-- 커밋 작성자 및 원격 설정은 저장소 로컬 `.git/config`를 따르며, 개인 정보(실명·개인 이메일)·로컬 절대경로·호스트명·시크릿을 코드, 문서, 커밋에 넣지 않는다.
-- 커밋 메시지에 `Co-Authored-By`나 세션 주소를 넣지 않는다.
-- `target/`, `**/pkg/`, `**/*.wasm`, `*.wav`, `node_modules/`, `.venv/`, `.env` 등 대용량 빌드 산출물과 시크릿은 절대 커밋하지 않는다. 커밋 전 `git status`와 스테이징된 파일 크기를 반드시 확인한다.
-- `force-push`는 금지한다.
+## Public Ecosystem Linkage (`mmcad` ↔ `mmgadget` ↔ `mmsim`)
+- **[`Mediocre-Maker/mmcad`](https://github.com/Mediocre-Maker/mmcad)**: Pure-Rust headless 3D polyhedral modeling engine, CLI, WASM, and MCP server generating parametric CAD geometry and `.glb`/`.3mf`/`.stl`/`.step` assets with pre-slicer printability checks.
+- **[`Mediocre-Maker/mmgadget`](https://github.com/Mediocre-Maker/mmgadget)**: Physical hardware mechanisms, interactive gadgets, parametric CAD assemblies, tolerance/fit verification, and 3D-printed fabrication.
+- **`Mediocre-Maker/mmsim`**: Digital Twin physics, acoustics, and system simulation reproducing and validating real-world operating behavior and limits before and after fabrication.
+- **Shared Contract**: Synchronize part dimensions, material/actuation parameters, assembly manifests, and CAD/3D meshes (`.glb`/`.stl`/`.3mf`) across CAD, fabrication, and simulation.
+- **Public Outlets**: Interactive WASM/WebGL2 browser demos on `mediocremaker.org` and build/simulation comparisons in Mediocre Maker video content.
 
-## 주요 확인 명령
+## Public Hygiene & Git Rules
+- Public MIT-licensed open-source repository; accept external feedback and bug reports via **GitHub Issues** only (external Pull Requests are not accepted).
+- Commit author and remote settings follow the repository's `.git/config`. Never include personal identifying information (real names, personal emails), local absolute paths, machine hostnames, internal/private repository names, or secrets in code, documentation, or commits.
+- Never include `Co-Authored-By` trailers or session URLs in commit messages.
+- Never commit build artifacts, generated media, or secrets (`target/`, `**/pkg/`, `**/*.wasm`, `*.wav`, `node_modules/`, `.venv/`, `.env`). Always verify `git status` and staged file sizes before committing.
+- Never force-push.
+
+## Key Verification Commands
 ```sh
 cd rubber-band && cargo test
 cd rubber-band && ./scripts/build_web.sh
