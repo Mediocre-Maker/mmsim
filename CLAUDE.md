@@ -10,8 +10,10 @@ Mediocre-Maker's high-precision physics, acoustics, and system simulation **Digi
   - `CLAUDE.md` is written in English and kept strictly public-safe.
 
 ## Repository Structure
+- Root Cargo workspace (`Cargo.toml`):
+  - `crates/mmsim-cli`: lightweight headless pure-Rust agent-first `mmsim` CLI (`list`, `schema`, `run`, `verify`, `build-web`, `version`) depending solely on `rubber-core` (zero Bevy/wgpu/winit GUI dependencies)
 - Place each simulation project in its own top-level directory directly under the repository root.
-- Current project: `rubber-band/` (Rust 2024 workspace)
+- Current project: `rubber-band/` (Rust 2024 workspace, excluded from root workspace)
   - `crates/rubber-core`: zero-dependency, zero-allocation pure-Rust 48–96 kHz Cosserat elastic ribbon physics and physics-emergent acoustics engine (`tests/physics_and_acoustics.rs`, `examples/dump_wav.rs`)
   - `crates/rubber-audio-wasm`: ultra-lightweight WASM bridge running `rubber-core` in real time inside a browser `AudioWorklet`
   - `crates/rubber-bevy`: minimal Bevy 0.20 3D renderer (WebGL2/native) with custom WESL/WGSL natural latex shader (`src/shaders/rubber_latex.wesl`)
@@ -33,6 +35,8 @@ Mediocre-Maker's high-precision physics, acoustics, and system simulation **Digi
 
 ## Key Verification Commands
 ```sh
+cargo test --release
+cargo build --release && cargo tree -p mmsim-cli
 cd rubber-band && cargo test
 cd rubber-band && ./scripts/build_web.sh
 ```

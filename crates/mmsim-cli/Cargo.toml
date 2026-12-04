@@ -1,0 +1,19 @@
+[package]
+name = "mmsim-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Lightweight headless pure-Rust agent-first CLI for mmsim digital twin physics and acoustics simulations"
+
+[lib]
+name = "mmsim_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mmsim"
+path = "src/main.rs"
+
+[dependencies]
+rubber-core = { path = "../../rubber-band/crates/rubber-core" }

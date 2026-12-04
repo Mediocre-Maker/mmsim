@@ -34,6 +34,10 @@ Mediocre-Maker's high-precision physics, acoustics, and system simulation **Digi
 
 ```text
 mmsim/
+├── Cargo.toml                      # Headless CLI workspace (zero GUI/Bevy dependencies)
+├── Cargo.lock
+├── crates/
+│   └── mmsim-cli/                  # Lightweight pure-Rust agent-first `mmsim` CLI binary
 └── rubber-band/                    # Parametric yellow rubber band physics & acoustics simulator (Rust 2024 workspace)
     ├── Cargo.toml
     ├── Cargo.lock
@@ -44,6 +48,63 @@ mmsim/
     ├── scripts/
     │   └── build_web.sh            # wasm-bindgen + wasm-opt static web bundle build script (outputs to web/pkg/audio and web/pkg/bevy)
     └── web/                        # Static web demo (build outputs to web/pkg/; no COOP/COEP headers required)
+```
+
+## Headless `mmsim` CLI (Agent-First)
+
+`mmsim` provides a lightweight, pure-Rust headless CLI (`crates/mmsim-cli`) aligned with the shared Mediocre-Maker Agent-First CLI contract across `mmcad`, `mmsim`, and `mmgadget`. It compiles and runs directly against `rubber-core` with **zero Bevy, wgpu, winit, or windowing/audio-hardware dependencies**.
+
+### Build & Install
+
+```sh
+# Build the stripped release CLI binary at target/release/mmsim
+cargo build --release
+
+# Run unit + CLI integration tests
+cargo test --release
+```
+
+### Shared CLI Contract (`--json` & Exit Codes)
+
+- **Machine-friendly output (`--json`)**: `stdout` always emits **exactly one valid compact JSON object** (on success, validation failures, and errors), while human/build logs route strictly to `stderr`.
+- **Deterministic exit codes**:
+  - `0`: success / all verification checks passed
+  - `1`: usage/CLI argument error, unknown simulation, invalid parameter/JSON, I/O error, or build error
+  - `2`: physics conservation, numerical stability, or acoustic verification gate failure
+
+### Subcommands
+
+| Subcommand | Purpose |
+|---|---|
+| `mmsim list [--json]` | Discover available simulation digital twins and capabilities (`headless`, `audio`, `web`) |
+| `mmsim schema [sim] [--json]` | Emit self-describing JSON schema for commands, parameters, units, ranges, metrics, and invariants |
+| `mmsim run <sim> [OPTIONS]` | Run headless physics & acoustics simulation (`--param k=v`, `--params-json <path\|->`, `--duration`, `--sample-rate`, `--seed`, `--out-wav`, `--out-json`, `--verify`, `--json`) |
+| `mmsim verify <sim> [OPTIONS]` | Run finite-state, CFL stability, energy passivity, symplectic conservation, acoustic sanity, and pitch-monotonicity gates (`--max-dc`, `--min-rms`, `--max-energy-growth`, `--allow-blowup`, `--json`) |
+| `mmsim build-web <sim> [--out-dir PATH] [--check-only] [--json]` | Reproducible static WASM/WebGL2 web bundle wrapper (streams build logs to `stderr`) |
+| `mmsim version [--json]` | Emit CLI version and MIT license metadata |
+
+### Examples & `mmcad` → `mmsim` Piping
+
+```sh
+# Inspect self-describing schema for rubber-band
+./target/release/mmsim schema rubber-band --json
+
+# Run a 0.5 s headless simulation, export 48 kHz mono WAV + JSON telemetry, and verify gates
+./target/release/mmsim run rubber-band \
+  --param span_mm=120 \
+  --param width_mm=2.0 \
+  --duration 0.5 \
+  --out-wav target/pluck.wav \
+  --out-json target/telemetry.json \
+  --verify \
+  --json
+
+# Run standalone physical + acoustic verification suite
+./target/release/mmsim verify rubber-band --json
+
+# Pipe CAD bounding dimensions directly from mmcad into mmsim
+mmcad inspect fixture.glb --json \
+  | ./target/release/mmsim run rubber-band --params-json - --out-wav target/fixture_pluck.wav --verify --json
 ```
 
 ### Building, Testing, and Running `rubber-band/`

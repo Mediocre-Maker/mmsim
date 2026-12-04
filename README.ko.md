@@ -18,6 +18,10 @@ Mediocre-Maker의 정밀 물리·음향·시스템 시뮬레이션 및 **Digital
 
 ```text
 mmsim/
+├── Cargo.toml                      # 헤드리스 CLI 워크스페이스 (GUI/Bevy 의존성 없음)
+├── Cargo.lock
+├── crates/
+│   └── mmsim-cli/                  # 초경량 Pure-Rust 에이전트 지향 `mmsim` CLI 바이너리
 └── rubber-band/                    # 파라메트릭 노란 고무줄 물리·음향 시뮬레이터 (Rust 2024 워크스페이스)
     ├── Cargo.toml
     ├── Cargo.lock
@@ -28,6 +32,32 @@ mmsim/
     ├── scripts/
     │   └── build_web.sh            # wasm-bindgen + wasm-opt 정적 웹 번들 빌드 스크립트
     └── web/                        # 정적 웹 데모 (빌드 시 web/pkg/ 출력, COOP/COEP 불필요)
+```
+
+## 헤드리스 `mmsim` CLI (Agent-First)
+
+`mmsim` CLI(`crates/mmsim-cli`)는 `mmcad`, `mmsim`, `mmgadget` 간 공통 Agent-First CLI 규약을 따르는 경량 Pure-Rust 헤드리스 러너입니다. Bevy·wgpu·winit 등 GUI/오디오 하드웨어 의존성 없이 `rubber-core`만 링크해 빠르게 동작합니다.
+
+- **`--json` 출력 규약**: 성공·검증 실패·오류 모두 `stdout`에는 **단일 compact JSON 객체 1줄**만 출력하고, 진행/빌드 로그는 `stderr`로만 출력합니다.
+- **결정적 종료 코드**: `0`(성공/검증 통과), `1`(CLI 인자·알 수 없는 시뮬레이션·파라미터/JSON·I/O·빌드 오류), `2`(물리 보존·수치 안정성·음향 검증 게이트 실패).
+
+| 서브커맨드 | 설명 |
+|---|---|
+| `mmsim list [--json]` | 사용 가능한 시뮬레이션 목록 및 기능(`headless`, `audio`, `web`) 조회 |
+| `mmsim schema [sim] [--json]` | 파라미터·단위·범위·출력 메트릭·물리 불변량 스키마 출력 |
+| `mmsim run <sim> [OPTIONS]` | 헤드리스 물리·음향 시뮬레이션 실행 (`--param`, `--params-json`, `--duration`, `--sample-rate`, `--seed`, `--out-wav`, `--out-json`, `--verify`, `--json`) |
+| `mmsim verify <sim> [OPTIONS]` | 유한성·CFL 안정성·에너지 수동성·심플렉틱 보존·음향 정상성·피치 단조성 검증 (`--max-dc`, `--min-rms`, `--max-energy-growth`, `--allow-blowup`, `--json`) |
+| `mmsim build-web <sim> [--out-dir PATH] [--check-only] [--json]` | 정적 WASM/WebGL2 웹 번들 빌드 래퍼 |
+| `mmsim version [--json]` | CLI 버전 및 MIT 라이선스 메타데이터 출력 |
+
+```sh
+# 릴리스 CLI 빌드 및 전체 테스트
+cargo build --release
+cargo test --release
+
+# mmcad 검사 결과를 파이프로 연결해 헤드리스 시뮬레이션·WAV 출력·물리 검증 수행
+mmcad inspect fixture.glb --json \
+  | ./target/release/mmsim run rubber-band --params-json - --out-wav target/fixture_pluck.wav --verify --json
 ```
 
 ### `rubber-band/` 로컬 테스트 및 빌드
